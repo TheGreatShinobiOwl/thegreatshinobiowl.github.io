@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#b4844f">
+<title>Bloc</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#b4844f}
+#app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden}
+#app.on{visibility:visible}
+#wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#wait img{width:72px;height:72px;border-radius:18px;animation:breathe 1.4s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){#wait img{animation:none}}
+</style>
+</head>
+<body>
+<div id="wait"><img src="icon-192.png" alt=""></div>
+<iframe id="app" title="Bloc" allow="clipboard-write; web-share"></iframe>
+<script>
+// Bloc's public page (source: climbing-apps site/, the repo thegreatshinobiowl.github.io). It shows the Apps Script app
+// in a frame: no Apps Script banner, a short link, a home-screen icon. The app says it runs (log-app/ClientFrame); then
+// the frame shows. A frame that can't sign in (Safari, Firefox, signed out: Google's pages refuse frames) opens the app
+// directly, and this phone skips the frame for a day. A join link opens directly until the frame has worked here once
+// (Google's permission screens need the whole window). ?dev = the editors' /dev; every other parameter goes to the app.
+(function () {
+  var LIVE = 'https://script.google.com/macros/s/AKfycbwBZpinrMhIyTuFcQEgeRkluXnIljz6_e7QWr-eaXJBrfLYhxSVdjapxVU33PE4emQ3qg/exec';
+  var DEV = 'https://script.google.com/macros/s/AKfycbweALz_im6bscKMVHFAok1C-SqjzgcHkocLGDxxkCcy/dev';
+  var DAY = 864e5, BLOCKED_MS = 3000, GIVE_UP_MS = 15000;
+  var APP = /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/, HEX = /^#[0-9a-f]{6}$/i;
+  var q = new URLSearchParams(location.search), dev = q.has('dev');
+  q.delete('dev');
+  var s = q.toString(), url = (dev ? DEV : LIVE) + (s ? '?' + s : '');
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function paint(bg) {
+    if (!HEX.test(bg || '')) return;
+    document.documentElement.style.background = document.body.style.background = bg;
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
+  }
+  function direct() { location.replace(url); }
+  paint(get('bl-bg'));
+  if ((q.has('invite') || q.has('friend')) && !get('bl-ok')) return direct();
+  if (Date.now() - (+get('bl-top') || 0) < DAY) return direct();
+
+  var f = document.getElementById('app'), shown = false, t0 = Date.now(), loadedAt = 0, timer;
+  addEventListener('message', function (e) {
+    if (!APP.test(e.origin) || !e.data || e.data.bloc !== 'here') return;
+    try { if (e.source.top !== window) return; } catch (x) { return; }
+    if (HEX.test(e.data.bg || '')) { paint(e.data.bg); put('bl-bg', e.data.bg); }
+    if (shown) return;
+    shown = true; clearInterval(timer); put('bl-ok', '1');
+    f.className = 'on';
+    var w = document.getElementById('wait'); if (w) w.parentNode.removeChild(w);
+  });
+  f.addEventListener('load', function () { loadedAt = Date.now(); });
+  function ping(w) {
+    try { w.postMessage({bloc: 'ping'}, '*'); } catch (e) {}
+    try { for (var i = 0; i < w.length; i++) ping(w[i]); } catch (e) {}
+  }
+  timer = setInterval(function () {
+    if (shown) return;
+    var n = 0;
+    try { n = f.contentWindow.length; } catch (e) {}
+    ping(f.contentWindow);
+    if (loadedAt && !n && Date.now() - loadedAt > BLOCKED_MS) { clearInterval(timer); put('bl-top', String(Date.now())); return direct(); }
+    if (Date.now() - t0 > GIVE_UP_MS) { clearInterval(timer); direct(); }
+  }, 500);
+  f.src = url;
+})();
+</script>
+</body>
+</html>
