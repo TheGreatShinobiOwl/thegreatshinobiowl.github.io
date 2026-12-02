@@ -26,7 +26,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#b4844f}
 // in a frame: no Apps Script banner, a short link, a home-screen icon. The app says it runs (log-app/ClientFrame); then
 // the frame shows. A frame that can't sign in (Safari, Firefox, signed out: Google's pages refuse frames) opens the app
 // directly, and this phone skips the frame for a day. A join link opens directly until the frame has worked here once
-// (Google's permission screens need the whole window). ?dev = the editors' /dev; every other parameter goes to the app.
+// (Google's permission screens need the whole window). ?dev = the editors' /dev, always directly (Google refuses /dev in a
+// frame: "You need access", even for the owner); every other parameter goes to the app.
 (function () {
   var LIVE = 'https://script.google.com/macros/s/AKfycbwBZpinrMhIyTuFcQEgeRkluXnIljz6_e7QWr-eaXJBrfLYhxSVdjapxVU33PE4emQ3qg/exec';
   var DEV = 'https://script.google.com/macros/s/AKfycbweALz_im6bscKMVHFAok1C-SqjzgcHkocLGDxxkCcy/dev';
@@ -44,8 +45,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#b4844f}
   }
   function direct() { location.replace(url); }
   paint(get('bl-bg'));
-  if ((q.has('invite') || q.has('friend')) && !get('bl-ok')) return direct();
-  if (Date.now() - (+get('bl-top') || 0) < DAY) return direct();
+  if (dev || ((q.has('invite') || q.has('friend')) && !get('bl-ok'))) return direct();
+  if (Date.now() - (+get('bl-direct') || 0) < DAY) return direct();
 
   var f = document.getElementById('app'), shown = false, t0 = Date.now(), loadedAt = 0, timer;
   addEventListener('message', function (e) {
@@ -67,7 +68,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#b4844f}
     var n = 0;
     try { n = f.contentWindow.length; } catch (e) {}
     ping(f.contentWindow);
-    if (loadedAt && !n && Date.now() - loadedAt > BLOCKED_MS) { clearInterval(timer); put('bl-top', String(Date.now())); return direct(); }
+    if (loadedAt && !n && Date.now() - loadedAt > BLOCKED_MS) { clearInterval(timer); put('bl-direct', String(Date.now())); return direct(); }
     if (Date.now() - t0 > GIVE_UP_MS) { clearInterval(timer); direct(); }
   }, 500);
   f.src = url;
