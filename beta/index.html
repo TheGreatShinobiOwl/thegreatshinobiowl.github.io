@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#F3EFE8">
+<meta name="robots" content="noindex">
+<title>Bloc beta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="/bloc/icon-192.png">
+<link rel="apple-touch-icon" href="/bloc/apple-touch-icon.png">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#F3EFE8}
+#app{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden}
+#app.on{visibility:visible}
+#wait{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#wait img{width:72px;height:72px;border-radius:18px;animation:breathe 1.4s ease-in-out infinite}
+@keyframes breathe{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){#wait img{animation:none}}
+</style>
+</head>
+<body>
+<div id="wait"><img src="/bloc/icon-192.png" alt=""></div>
+<iframe id="app" title="Bloc beta" allow="clipboard-write; web-share; screen-wake-lock"></iframe>
+<script>
+// Bloc 2.0's beta (source: climbing-apps site/beta/; Julian + his test account until the release): the beta deployment
+// in a frame, installable beside Bloc, like friends' Bloc (bloc/index.html: the same frame logic, its own phone keys bb-*).
+// The phone bridge: the app (log-app/ClientBridge) asks this page to share a picture, keep the screen on or vibrate, which
+// Google's frame blocks for the app itself; a tap inside the app counts for this page too.
+(function () {
+  var APPURL = 'https://script.google.com/macros/s/AKfycbwOtvDmkvXqBiAI0Dful_uHm1iL0a0GqjUgVNOIOSHfhT-Wv1XOWRYpr3UhCZxdCUw_/exec';
+  var DAY = 864e5, BLOCKED_MS = 3000, GIVE_UP_MS = 15000;
+  var APP = /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/, HEX = /^#[0-9a-f]{6}$/i;
+  var q = new URLSearchParams(location.search), s = q.toString(), url = APPURL + (s ? '?' + s : '');
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function paint(bg) {
+    if (!HEX.test(bg || '')) return;
+    document.documentElement.style.background = document.body.style.background = bg;
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
+  }
+  function direct() { location.replace(url); }
+  paint(get('bb-bg'));
+  if ((q.has('invite') || q.has('friend')) && !get('bb-ok')) return direct();
+  if (Date.now() - (+get('bb-direct') || 0) < DAY) return direct();
+
+  // ---- the bridge
+  var wake = null, wantWake = false;
+  function reply(src, origin, id, ok, err) { try { src.postMessage({bloc: 'done', id: id, ok: !!ok, err: err || ''}, origin); } catch (x) {} }
+  function lock(cb) {
+    if (!navigator.wakeLock) { cb(false, 'none'); return; }
+    navigator.wakeLock.request('screen').then(function (l) { wake = l; cb(true); }, function (e) { cb(false, String(e && e.name || e)); });
+  }
+  document.addEventListener('visibilitychange', function () { if (wantWake && document.visibilityState === 'visible') lock(function () {}); });
+  function file(o) {
+    var bin = atob(String(o.png).split(',')[1] || ''), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new File([u], o.name || 'bloc.png', {type: 'image/png'});
+  }
+  function act(d, src, origin) {
+    if (d.what === 'vibrate') {
+      var ok = false;
+      try { ok = !!(navigator.vibrate && navigator.vibrate(d.data)); } catch (x) {}
+      reply(src, origin, d.id, ok, ok ? '' : 'refused');
+    } else if (d.what === 'wake') {
+      wantWake = !!d.data;
+      if (!wantWake) { try { if (wake) wake.release(); } catch (x) {} wake = null; reply(src, origin, d.id, true); return; }
+      lock(function (ok, err) { reply(src, origin, d.id, ok, err); });
+    } else if (d.what === 'share') {
+      var o = d.data || {}, data = {title: o.title || '', text: o.text || ''};
+      try { if (o.png) { var f = file(o); if (navigator.canShare && navigator.canShare({files: [f]})) data.files = [f]; } } catch (x) {}
+      if (!navigator.share) { reply(src, origin, d.id, false, 'none'); return; }
+      navigator.share(data).then(function () { reply(src, origin, d.id, true); }, function (e) { reply(src, origin, d.id, false, String(e && e.name || e)); });
+    } else reply(src, origin, d.id, false, 'unknown');
+  }
+
+  var f = document.getElementById('app'), shown = false, t0 = Date.now(), loadedAt = 0, timer;
+  addEventListener('message', function (e) {
+    if (!APP.test(e.origin) || !e.data) return;
+    try { if (e.source.top !== window) return; } catch (x) { return; }
+    if (e.data.bloc === 'do') { act(e.data, e.source, e.origin); return; }
+    if (e.data.bloc !== 'here') return;
+    try { e.source.postMessage({bloc: 'bridge', v: 1}, e.origin); } catch (x) {}
+    if (HEX.test(e.data.bg || '')) { paint(e.data.bg); put('bb-bg', e.data.bg); }
+    if (shown) return;
+    shown = true; clearInterval(timer); put('bb-ok', '1');
+    f.className = 'on';
+    var w = document.getElementById('wait'); if (w) w.parentNode.removeChild(w);
+  });
+  f.addEventListener('load', function () { loadedAt = Date.now(); });
+  function ping(w) {
+    try { w.postMessage({bloc: 'ping'}, '*'); } catch (e) {}
+    try { for (var i = 0; i < w.length; i++) ping(w[i]); } catch (e) {}
+  }
+  timer = setInterval(function () {
+    if (shown) return;
+    var n = 0;
+    try { n = f.contentWindow.length; } catch (e) {}
+    ping(f.contentWindow);
+    if (loadedAt && !n && Date.now() - loadedAt > BLOCKED_MS) { clearInterval(timer); put('bb-direct', String(Date.now())); return direct(); }
+    if (Date.now() - t0 > GIVE_UP_MS) { clearInterval(timer); direct(); }
+  }, 500);
+  f.src = url;
+})();
+</script>
+</body>
+</html>

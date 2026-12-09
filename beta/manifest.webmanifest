@@ -1,0 +1,15 @@
+{
+  "name": "Bloc beta",
+  "short_name": "Bloc beta",
+  "id": "/beta/",
+  "start_url": "/beta/",
+  "scope": "/beta/",
+  "display": "standalone",
+  "background_color": "#F3EFE8",
+  "theme_color": "#F3EFE8",
+  "icons": [
+    {"src": "/bloc/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/bloc/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/bloc/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
