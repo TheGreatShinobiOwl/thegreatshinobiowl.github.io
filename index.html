@@ -2,9 +2,94 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Bloc</title>
-<meta http-equiv="refresh" content="0; url=bloc/">
-<script>location.replace('bloc/' + location.search + location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloc · your personal bouldering journal</title>
+<meta name="description" content="Bloc is a phone app for logging bouldering: tries, sends and flashes in one tap at the wall, your projects and progress, and friends at your gym. Your data stays in your own Google Drive.">
+<meta name="theme-color" content="#F3EFE8">
+<link rel="icon" href="/bloc/icon-192.png">
+<link rel="stylesheet" href="/site.css">
+<script>
+// A join or friend link that reached the root (an older address) still opens the app.
+if (location.search || location.hash) location.replace('/bloc/' + location.search + location.hash);
+</script>
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,26rem);gap:3.5rem;align-items:center;padding:3rem 0 4.5rem}
+.hero .lede{margin-top:1.25rem;font-size:1.1875rem;line-height:1.55;max-width:32rem}
+.hero .go{margin-top:2rem;display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap}
+.hero .note{color:var(--muted);font-size:.9375rem;max-width:22rem}
+/* the wall: a panel of plywood with its bolt holes, a day's boulders on it as Bloc's grade marks */
+.wall{position:relative;aspect-ratio:4/5;border-radius:24px;background-color:#E9E2D7;
+  background-image:radial-gradient(circle,rgba(30,26,22,.22) 1.4px,transparent 1.8px);background-size:28px 28px;background-position:14px 14px;
+  box-shadow:inset 0 0 0 1px rgba(30,26,22,.06),0 1px 2px rgba(60,40,20,.06),0 18px 40px rgba(60,40,20,.10)}
+.mk{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:calc(var(--s) * .93);display:flex;align-items:center;justify-content:center;
+  border-radius:48% 52% 44% 56%/58% 46% 54% 42%;background-color:var(--c);color:var(--t,#FFFFFF);font:600 calc(var(--s) * .42)/1 var(--sans);
+  background-image:radial-gradient(circle at 34% 30%,rgba(255,255,255,.45),rgba(255,255,255,0) 55%);
+  box-shadow:inset -2px -3px 5px rgba(0,0,0,.18),0 2px 3px rgba(60,40,20,.2)}
+.bd{position:absolute;right:-6px;top:-7px;width:20px;height:20px;border-radius:50%;background:var(--b);box-shadow:0 0 0 2px #FFFFFF;display:flex;align-items:center;justify-content:center}
+.bd svg{width:11px;height:11px;fill:#FFFFFF}
+.does{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.5rem 3.5rem;margin-top:1.5rem;max-width:56rem}
+.does h3{display:flex;align-items:center;gap:.6rem}
+.does h3 i{flex:none;width:14px;height:13px;border-radius:48% 52% 44% 56%/58% 46% 54% 42%;background:var(--c)}
+.does p{margin-top:.5rem;color:var(--ink);max-width:var(--measure)}
+.data{margin-top:5rem;background:var(--card);border-radius:24px;padding:2.25rem;max-width:56rem;box-shadow:0 1px 2px rgba(60,40,20,.06),0 8px 24px rgba(60,40,20,.06)}
+.data p{margin-top:.875rem;max-width:var(--measure)}
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr;gap:2.25rem;padding-top:1.5rem}
+  .wall{order:-1;aspect-ratio:auto;height:15rem}
+  .does{grid-template-columns:1fr;gap:2rem}
+  .data{padding:1.5rem}
+}
+</style>
 </head>
-<body></body>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="/"><span class="trio" aria-hidden="true"><i></i><i></i><i></i></span>Bloc</a>
+    <nav><a href="/bloc/">Open Bloc</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Your personal bouldering journal</h1>
+        <p class="lede">Log every boulder at the wall with one tap: tries, sends and flashes. Bloc keeps your projects, your best sends and your progress, and shows when your friends are climbing too.</p>
+        <div class="go">
+          <a class="btn" href="/bloc/">Open Bloc</a>
+          <p class="note">Free, made by a climber for a small group of friends. You sign in with your Google account.</p>
+        </div>
+      </div>
+      <div class="wall" aria-hidden="true">
+        <span class="mk" style="--x:14%;--y:10%;--s:56px;--c:#F2C230;--t:#1E1A16">8</span>
+        <span class="mk" style="--x:60%;--y:8%;--s:44px;--c:#3FA866">5<span class="bd" style="--b:#834AC8"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span></span>
+        <span class="mk" style="--x:38%;--y:28%;--s:48px;--c:#3B6FB6">6</span>
+        <span class="mk" style="--x:74%;--y:36%;--s:56px;--c:#2A2622">9<span class="bd" style="--b:#C9971C"><svg viewBox="0 0 24 24"><path d="M4 18h16v2H4zM5 15l-1-8 5 4 3-6 3 6 5-4-1 8z"/></svg></span></span>
+        <span class="mk" style="--x:10%;--y:44%;--s:40px;--c:#8E5BD0">4</span>
+        <span class="mk" style="--x:44%;--y:56%;--s:52px;--c:#E0473E">7<span class="bd" style="--b:#B94E24"><svg viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H7v9z"/></svg></span></span>
+        <span class="mk" style="--x:18%;--y:72%;--s:44px;--c:#F08A2E;--t:#1E1A16">6</span>
+        <span class="mk" style="--x:68%;--y:76%;--s:40px;--c:#F4F1EA;--t:#1E1A16">3</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>What Bloc does</h2>
+      <div class="does">
+        <div><h3><i style="--c:#F2C230"></i>Log at the wall</h3><p>Tap +1 for a try and Sent when you top out. Logs save on your phone first and upload by themselves once there's signal.</p></div>
+        <div><h3><i style="--c:#3B6FB6"></i>Know your gym</h3><p>Walls, sectors and resets are shared by everyone who climbs there, so you see what's new and what comes down next.</p></div>
+        <div><h3><i style="--c:#3FA866"></i>See your progress</h3><p>Your level, your hardest sends, your projects and your strength, worked out from what you log.</p></div>
+        <div><h3><i style="--c:#E0473E"></i>Climb with friends</h3><p>See who's at your gym, plan sessions together and share projects. No feed, no likes, nothing public.</p></div>
+      </div>
+    </section>
+
+    <section class="data">
+      <h2>Your data stays yours</h2>
+      <p>Everything you log is saved in a Google Sheet in your own Google Drive. Bloc only opens the files it creates there. Friends you add see only what Bloc shares with friends, private days never, and you can leave whenever you like.</p>
+      <p><a href="/privacy/">Read the privacy policy</a></p>
+    </section>
+  </main>
+  <footer>
+    <a href="/privacy/">Privacy policy</a>
+    <a href="/bloc/">Open Bloc</a>
+    <span>© 2026 Bloc</span>
+  </footer>
+</div>
+</body>
 </html>
