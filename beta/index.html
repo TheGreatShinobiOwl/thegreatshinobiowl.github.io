@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#F3EFE8}
 
   // ---- the bridge
   var wake = null, wantWake = false;
-  function reply(src, origin, id, ok, err) { try { src.postMessage({bloc: 'done', id: id, ok: !!ok, err: err || ''}, origin); } catch (x) {} }
+  function reply(src, origin, id, ok, err, info) { try { src.postMessage({bloc: 'done', id: id, ok: !!ok, err: err || '', info: info || null}, origin); } catch (x) {} }
   function lock(cb) {
     if (!navigator.wakeLock) { cb(false, 'none'); return; }
     navigator.wakeLock.request('screen').then(function (l) { wake = l; cb(true); }, function (e) { cb(false, String(e && e.name || e)); });
@@ -59,9 +59,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#F3EFE8}
   }
   function act(d, src, origin) {
     if (d.what === 'vibrate') {
-      var ok = false;
+      var ok = false, ua = navigator.userActivation; // the probe's line: what vibrate returned, whether this page had a tap
       try { ok = !!(navigator.vibrate && navigator.vibrate(d.data)); } catch (x) {}
-      reply(src, origin, d.id, ok, ok ? '' : 'refused');
+      reply(src, origin, d.id, ok, ok ? '' : 'refused', {ret: ok, tapped: ua ? ua.hasBeenActive : null, now: ua ? ua.isActive : null});
     } else if (d.what === 'wake') {
       wantWake = !!d.data;
       if (!wantWake) { try { if (wake) wake.release(); } catch (x) {} wake = null; reply(src, origin, d.id, true); return; }
