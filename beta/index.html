@@ -26,7 +26,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#F3EFE8}
 // Bloc 2.0's beta (source: climbing-apps site/beta/; Julian + his test account until the release): the beta deployment
 // in a frame, installable beside Bloc, like friends' Bloc (bloc/index.html: the same frame logic, its own phone keys bb-*).
 // The phone bridge: the app (log-app/ClientBridge) asks this page to share a picture, keep the screen on or vibrate, which
-// Google's frame blocks for the app itself; a tap inside the app counts for this page too.
+// Google's frame blocks for the app itself (a tap inside the app counts for this page too), or to reload.
 (function () {
   var APPURL = 'https://script.google.com/macros/s/AKfycbwOtvDmkvXqBiAI0Dful_uHm1iL0a0GqjUgVNOIOSHfhT-Wv1XOWRYpr3UhCZxdCUw_/exec';
   var DAY = 864e5, BLOCKED_MS = 3000, GIVE_UP_MS = 15000;
@@ -71,6 +71,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#F3EFE8}
       try { if (o.png) { var f = file(o); if (navigator.canShare && navigator.canShare({files: [f]})) data.files = [f]; } } catch (x) {}
       if (!navigator.share) { reply(src, origin, d.id, false, 'none'); return; }
       navigator.share(data).then(function () { reply(src, origin, d.id, true); }, function (e) { reply(src, origin, d.id, false, String(e && e.name || e)); });
+    } else if (d.what === 'reload') { // the app opens again from the start (its own reload would leave its frame empty)
+      reply(src, origin, d.id, true);
+      setTimeout(function () { location.reload(); }, 0);
     } else reply(src, origin, d.id, false, 'unknown');
   }
 
