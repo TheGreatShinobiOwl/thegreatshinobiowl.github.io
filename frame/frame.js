@@ -5,7 +5,7 @@
 // Where the app can't be framed (Safari, several Google accounts: Google's page refuses) this page stays, so the browser can
 // still install it: Open Bloc, and how to install. Opened from the home screen it goes straight on.
 (function () {
-  var DAY = 864e5, BLOCKED_MS = 3000, GIVE_UP_MS = 15000, HEX = /^#[0-9a-f]{6}$/i;
+  var DAY = 864e5, BLOCKED_MS = 3000, GIVE_UP_MS = 30000, PROBE_MS = 8000, RETRY_MS = 5000, HEX = /^#[0-9a-f]{6}$/i;
   var APP = /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/;
   var q = new URLSearchParams(location.search), wantInstall = q.has('install');
   q.delete('install');
@@ -24,11 +24,11 @@
   document.documentElement.lang = T === L.de ? 'de' : T === L.it ? 'it' : 'en';
 
   // ---- The colours: the app's own page (the system bar) and tab bar (what shows below or behind the frame), kept per light and
-  // dark, so the next start has them before the app runs.
+  // dark, so the next start has them before the app runs. bar only once the app shows: the opening screen is ink.
   function scheme() { return mq('(prefers-color-scheme: dark)') ? 'd' : 'l'; }
-  function paint(bg, bar) {
+  function paint(bg, bar, on) {
     if (HEX.test(bar || bg || '')) document.documentElement.style.background = document.body.style.background = HEX.test(bar || '') ? bar : bg;
-    if (HEX.test(bg || '')) document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
+    if (on && HEX.test(bg || '')) document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
   }
 
   // ---- The opening screen: the holds bob while the app loads; offline and unframed they stand still over a line and buttons.
@@ -39,23 +39,34 @@
     f.innerHTML = how ? '<p class="how">' + how + '</p>' : '';
     buttons.forEach(function (b, i) { var e = document.createElement('button'); e.type = 'button'; e.textContent = b[0]; if (i) e.className = 'out'; e.onclick = b[1]; f.appendChild(e); });
   }
-  function offline() { screen(T.off, [[T.again, function () { location.reload(); }]]); addEventListener('online', function () { location.reload(); }); }
+  function reload() { location.reload(); }
+  // Is Google there? A phone with a weak signal calls itself online, so "the app can't be framed" is only believed after this.
+  function google(cb) {
+    var done = function (ok) { if (cb) { var f = cb; cb = null; f(ok); } };
+    setTimeout(function () { done(false); }, PROBE_MS);
+    fetch('https://script.google.com/robots.txt', {mode: 'no-cors', cache: 'no-store', credentials: 'omit'}).then(function () { done(true); }, function () { done(false); });
+  }
+  function offline() {
+    screen(T.off, [[T.again, reload]]);
+    addEventListener('online', reload);
+    setInterval(function () { google(function (ok) { if (ok) reload(); }); }, RETRY_MS + PROBE_MS);
+  }
   function go() { location.replace(url); }
   // The app can't be framed here. ready: the browser's own install question (it can come later than this screen).
-  var prompt = null, unframed = false;
+  var prompt = null, unframed = false, installed = false;
   function direct(joining) {
-    if (joining || home()) { go(); return; }
+    if (joining || home()) { google(function (ok) { if (ok) go(); else offline(); }); return; }
     unframed = true;
-    screen('', prompt ? [[T.open, go], [T.install, ask]] : [[T.open, go]], prompt ? '' : ios ? T.ios : T.menu);
+    screen('', prompt ? [[T.open, go], [T.install, ask]] : [[T.open, go]], prompt || installed ? '' : ios ? T.ios : T.menu);
   }
   function ask(done) {
     var p = prompt;
     if (!p) { if (typeof done === 'function') done(false, 'none'); return; }
     p.prompt();
-    p.userChoice.then(function (r) { prompt = null; if (typeof done === 'function') done(r.outcome === 'accepted', r.outcome); if (unframed) direct(); });
+    p.userChoice.then(function (r) { prompt = null; installed = r.outcome === 'accepted'; tell(); if (typeof done === 'function') done(r.outcome === 'accepted', r.outcome); if (unframed) direct(); });
   }
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); prompt = e; if (unframed) direct(); tell(); });
-  addEventListener('appinstalled', function () { prompt = null; put('home', '1'); tell(); });
+  addEventListener('appinstalled', function () { prompt = null; installed = true; tell(); if (unframed) direct(); });
 
   // ---- The bridge: the app asks this page for what Google's frame blocks (a tap inside the app counts for this page too).
   var wake = null, wantWake = false, inside = null;
@@ -90,7 +101,7 @@
       navigator.share(data).then(function () { back(true); }, function (e) { back(false, String(e && e.name || e)); });
     },
     install: function (d, back) { ask(back); },
-    reload: function (d, back) { back(true); setTimeout(function () { location.reload(); }, 0); } // the app's own reload would leave its frame empty
+    reload: function (d, back) { back(true); setTimeout(reload, 0); } // the app's own reload would leave its frame empty
   };
 
   // ---- Start
@@ -110,7 +121,7 @@
     }
     if (e.data.bloc !== 'here') return;
     inside = {src: e.source, origin: e.origin}; tell();
-    paint(e.data.bg, e.data.bar);
+    paint(e.data.bg, e.data.bar, true);
     if (HEX.test(e.data.bg || '')) put('bg-' + scheme(), e.data.bg);
     if (HEX.test(e.data.bar || '')) put('bar-' + scheme(), e.data.bar);
     if (shown) return;
@@ -122,14 +133,25 @@
     try { w.postMessage({bloc: 'ping'}, '*'); } catch (e) {}
     try { for (var i = 0; i < w.length; i++) ping(w[i]); } catch (e) {}
   }
+  // The app didn't show. blocked: Google's page refused the frame (remembered for a day); else it took too long.
+  function stop(blocked) {
+    clearInterval(timer);
+    google(function (ok) {
+      if (shown) return;
+      f.removeAttribute('src');
+      if (!ok) { offline(); return; }
+      if (blocked) put('direct', String(Date.now()));
+      direct();
+    });
+  }
   timer = setInterval(function () {
     if (shown) return;
     var n = 0;
     try { n = f.contentWindow.length; } catch (e) {}
     ping(f.contentWindow);
     if (navigator.onLine === false) { clearInterval(timer); offline(); return; }
-    if (loadedAt && !n && Date.now() - loadedAt > BLOCKED_MS) { clearInterval(timer); put('direct', String(Date.now())); f.removeAttribute('src'); direct(); return; }
-    if (Date.now() - t0 > GIVE_UP_MS) { clearInterval(timer); f.removeAttribute('src'); direct(); }
+    if (loadedAt && !n && Date.now() - loadedAt > BLOCKED_MS) { stop(true); return; }
+    if (Date.now() - t0 > GIVE_UP_MS) stop(false);
   }, 500);
   f.src = url;
 })();
