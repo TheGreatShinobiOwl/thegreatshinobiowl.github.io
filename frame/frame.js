@@ -1,5 +1,6 @@
-// Bloc's public pages: the app in a frame, so it installs as an app and may use the phone (log-app/ClientFrame, ClientBridge).
-// BLOC (the page's own script): {app: the deployment's address, key: the prefix of what this phone keeps, sw: true}.
+// The apps' public pages (Bloc's, Kurs's trainer page): the app in a frame, so it installs as an app and may use the phone (shared/ClientFrame, Bridge).
+// BLOC (the page's own script): {app: the deployment's address, key: the prefix of what this phone keeps, sw: true; name: the app's name and
+// lang: its only language (none: Bloc, the phone's), off: its own offline line}.
 // ?invite= / ?friend= (a join link: Google's own pages ask for permissions first, so the app opens directly until the frame has
 // worked here once), ?tab= (a home-screen shortcut), ?install (the app sends you here to install), the rest goes to the app.
 // Where the app can't be framed (Safari, several Google accounts: Google's page refuses) this page stays, so the browser can
@@ -17,10 +18,12 @@
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   function home() { return mq('(display-mode: standalone)') || navigator.standalone === true; } // opened from the home screen
   var L = {
-    en: {open: 'Open Bloc', off: 'No signal: Bloc needs a connection to open. Your logs are safe.', again: 'Try again', install: 'Install Bloc', menu: 'To install: <b>⋮ › Install app</b>', ios: 'To install: <b>Share › Add to Home Screen</b>'},
-    de: {open: 'Bloc öffnen', off: 'Kein Netz: Bloc braucht zum Öffnen eine Verbindung. Deine Logs sind sicher.', again: 'Nochmal versuchen', install: 'Bloc installieren', menu: 'Zum Installieren: <b>⋮ › App installieren</b>', ios: 'Zum Installieren: <b>Teilen › Zum Home-Bildschirm</b>'},
-    it: {open: 'Apri Bloc', off: 'Nessun segnale: per aprirsi Bloc ha bisogno di una connessione. I tuoi log sono al sicuro.', again: 'Riprova', install: 'Installa Bloc', menu: 'Per installare: <b>⋮ › Installa app</b>', ios: 'Per installare: <b>Condividi › Aggiungi alla schermata Home</b>'}
-  }, T = L[(navigator.language || 'en').slice(0, 2)] || L.en;
+    en: {open: 'Open Bloc', off: 'No signal: Bloc needs a connection to open. Your logs are safe.', again: 'Try again', slow: "Google isn't answering right now.", install: 'Install Bloc', menu: 'To install: <b>⋮ › Install app</b>', ios: 'To install: <b>Share › Add to Home Screen</b>'},
+    de: {open: 'Bloc öffnen', off: 'Kein Netz: Bloc braucht zum Öffnen eine Verbindung. Deine Logs sind sicher.', again: 'Nochmal versuchen', slow: 'Google antwortet gerade nicht.', install: 'Bloc installieren', menu: 'Zum Installieren: <b>⋮ › App installieren</b>', ios: 'Zum Installieren: <b>Teilen › Zum Home-Bildschirm</b>'},
+    it: {open: 'Apri Bloc', off: 'Nessun segnale: per aprirsi Bloc ha bisogno di una connessione. I tuoi log sono al sicuro.', again: 'Riprova', slow: 'Google non risponde in questo momento.', install: 'Installa Bloc', menu: 'Per installare: <b>⋮ › Installa app</b>', ios: 'Per installare: <b>Condividi › Aggiungi alla schermata Home</b>'}
+  }, T = L[BLOC.lang || (navigator.language || 'en').slice(0, 2)] || L.en;
+  if (BLOC.name) Object.keys(T).forEach(function (k) { T[k] = T[k].replace(/Bloc/g, BLOC.name); });
+  if (BLOC.off) T.off = BLOC.off;
   document.documentElement.lang = T === L.de ? 'de' : T === L.it ? 'it' : 'en';
 
   // ---- The colours: the app's own page (the system bar) and tab bar (what shows below or behind the frame), kept per light and
@@ -140,7 +143,8 @@
       if (shown) return;
       f.removeAttribute('src');
       if (!ok) { offline(); return; }
-      if (blocked) put('direct', String(Date.now()));
+      if (!blocked) { screen(T.slow, [[T.again, reload], [T.open, go]]); return; }
+      put('direct', String(Date.now()));
       direct();
     });
   }
