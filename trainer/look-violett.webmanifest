@@ -1,0 +1,66 @@
+{
+  "name": "Bloc: Kurs",
+  "short_name": "Bloc: Kurs",
+  "id": "/trainer/",
+  "start_url": "/trainer/",
+  "scope": "/trainer/",
+  "display": "standalone",
+  "lang": "de",
+  "background_color": "#16151E",
+  "theme_color": "#16151E",
+  "icons": [
+    {
+      "src": "/icons/look-violett-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/look-violett-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/look-violett-mask-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Projekte",
+      "url": "/trainer/?seite=projekte",
+      "icons": [
+        {
+          "src": "/icons/look-violett-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Einkauf",
+      "url": "/trainer/?seite=einkauf",
+      "icons": [
+        {
+          "src": "/icons/look-violett-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Übersicht",
+      "url": "/trainer/?seite=uebersicht",
+      "icons": [
+        {
+          "src": "/icons/look-violett-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

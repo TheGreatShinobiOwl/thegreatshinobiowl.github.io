@@ -5,18 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#142019">
 <meta name="robots" content="noindex">
-<title>Kurs</title>
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="/icons/kurs-192.png">
-<link rel="apple-touch-icon" href="/icons/kurs-180.png">
+<title>Bloc: Kurs</title>
 <link rel="stylesheet" href="/frame/frame.css">
-<style>html,body,#open{background:#142019}button:not(.out){background:#B9D04F;color:#142019}</style>
+<!-- icon and opening screen in the course's colour, as this phone last saw it (frame.js keeps it) or as the app says it (?look=, on the way to installing); PAGES: written by kit/icons.py -->
+<script>(function () { var k = '', PAGES = {"gruen": "#142019", "blau": "#11161E", "himmel": "#11161E", "petrol": "#0C181A", "lila": "#17141D", "violett": "#16151E", "beere": "#1D1316", "schiefer": "#13161B"}; try { k = new URLSearchParams(location.search).get('look') || ''; if (PAGES[k]) localStorage.setItem('kt-look', k); else k = localStorage.getItem('kt-look') || ''; } catch (e) {} k = PAGES[k] ? k : 'gruen'; document.write('<link rel="manifest" href="look-' + k + '.webmanifest"><link rel="icon" href="/icons/look-' + k + '-192.png"><link rel="apple-touch-icon" href="/icons/look-' + k + '-180.png"><style>html,body,#open{background:' + PAGES[k] + '}</style>'); document.querySelector('meta[name=theme-color]').content = PAGES[k]; })();</script>
+<style>button:not(.out){background:#EDF1E8;color:#142019}</style>
 </head>
 <body>
-<iframe id="app" title="Kurs" allow="clipboard-write; web-share; screen-wake-lock"></iframe>
-<main id="open"><div class="mid"><h1>Kurs</h1><div class="holds" aria-hidden="true"><i></i><i></i><i></i></div><p class="line" id="line" role="status"></p></div><div class="foot" id="foot"></div></main>
+<iframe id="app" title="Bloc: Kurs" allow="clipboard-write; web-share; screen-wake-lock"></iframe>
+<main id="open"><div class="mid"><h1>Bloc: Kurs</h1><div class="holds" aria-hidden="true"><i></i><i></i><i></i></div><p class="line" id="line" role="status"></p></div><div class="foot" id="foot"></div></main>
 <!-- Kurs, the trainer's app (source: climbing-apps site/trainer/); the kids' link is a page of its own: kids-link/, kurs.blocapp.de -->
-<script>var BLOC = {app: 'https://script.google.com/macros/s/AKfycbzQMgZbKfBP5Lje-D89iiE7J5PvDvfv-WHG0FVCUF_NVfGLnRwjh2zMtThOndpnOt-ssA/exec', key: 'kt-', sw: true, name: 'Kurs', lang: 'de', off: 'Kein Netz: Kurs braucht zum Öffnen eine Verbindung. Deine Einträge sind sicher.'};</script>
+<script>var BLOC = {app: 'https://script.google.com/macros/s/AKfycbzQMgZbKfBP5Lje-D89iiE7J5PvDvfv-WHG0FVCUF_NVfGLnRwjh2zMtThOndpnOt-ssA/exec', key: 'kt-', sw: true, name: 'Bloc: Kurs', lang: 'de', off: 'Kein Netz: Bloc: Kurs braucht zum Öffnen eine Verbindung. Deine Einträge sind sicher.'};</script>
 <script src="/frame/frame.js"></script>
 </body>
 </html>

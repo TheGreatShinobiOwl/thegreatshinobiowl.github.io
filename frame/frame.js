@@ -1,15 +1,16 @@
 // The apps' public pages (Bloc's, Kurs's trainer page): the app in a frame, so it installs as an app and may use the phone (shared/ClientFrame, Bridge).
 // BLOC (the page's own script): {app: the deployment's address, key: the prefix of what this phone keeps, sw: true; name: the app's name and
-// lang: its only language (none: Bloc, the phone's), off: its own offline line}.
+// lang: its only language (none: Bloc, the phone's), off: its own offline line}. An app with several icons tells its look (Kurs: the course's
+// colour): the page's icon and manifest (look-<look>.webmanifest) follow, and stay for the next start (the page's head reads them).
 // ?invite= / ?friend= (a join link: Google's own pages ask for permissions first, so the app opens directly until the frame has
-// worked here once), ?tab= (a home-screen shortcut), ?install (the app sends you here to install), the rest goes to the app.
+// worked here once), ?tab= (a home-screen shortcut), ?install (the app sends you here to install; look: the icon), the rest goes to the app.
 // Where the app can't be framed (Safari, several Google accounts: Google's page refuses) this page stays, so the browser can
 // still install it: Open Bloc, and how to install. Opened from the home screen it goes straight on.
 (function () {
   var DAY = 864e5, BLOCKED_MS = 3000, GIVE_UP_MS = 30000, PROBE_MS = 8000, RETRY_MS = 5000, HEX = /^#[0-9a-f]{6}$/i;
   var APP = /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com$/;
   var q = new URLSearchParams(location.search), wantInstall = q.has('install');
-  q.delete('install');
+  q.delete('install'); q.delete('look');
   var s = q.toString(), url = BLOC.app + (s ? '?' + s : '');
   function get(k) { try { return localStorage.getItem(BLOC.key + k); } catch (e) { return null; } }
   function put(k, v) { try { localStorage.setItem(BLOC.key + k, v); } catch (e) {} }
@@ -32,6 +33,18 @@
   function paint(bg, bar, on) {
     if (HEX.test(bar || bg || '')) document.documentElement.style.background = document.body.style.background = HEX.test(bar || '') ? bar : bg;
     if (on && HEX.test(bg || '')) document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
+  }
+
+  function dress(look) {
+    var m = document.querySelector('link[rel="manifest"]');
+    if (!/^[a-z]{3,12}$/.test(look || '')) return;
+    put('look', look);
+    if (m.getAttribute('href') === 'look-' + look + '.webmanifest') return;
+    prompt = null; tell(); // the browser's install question was for the icon before; it asks anew for this one
+    [['manifest', 'look-' + look + '.webmanifest'], ['icon', '/icons/look-' + look + '-192.png'], ['apple-touch-icon', '/icons/look-' + look + '-180.png']].forEach(function (x) {
+      var l = document.querySelector('link[rel="' + x[0] + '"]');
+      if (l) l.href = x[1];
+    });
   }
 
   // ---- The opening screen: the holds bob while the app loads; offline and unframed they stand still over a line and buttons.
@@ -125,6 +138,7 @@
     if (e.data.bloc !== 'here') return;
     inside = {src: e.source, origin: e.origin}; tell();
     paint(e.data.bg, e.data.bar, true);
+    dress(e.data.look);
     if (HEX.test(e.data.bg || '')) put('bg-' + scheme(), e.data.bg);
     if (HEX.test(e.data.bar || '')) put('bar-' + scheme(), e.data.bar);
     if (shown) return;
