@@ -28,14 +28,20 @@
   document.documentElement.lang = T === L.de ? 'de' : T === L.it ? 'it' : 'en';
 
   // ---- The colours: the app's own page (the system bar) and tab bar (what shows below or behind the frame), kept per light and
-  // dark, so the next start has them before the app runs. bar only once the app shows: the opening screen is ink.
+  // dark, so the next start has them before the app runs. dress(o): the opening screen in the app's theme (its variables --o-*, frame.css;
+  // none yet: ink, and then bar only once the app shows). icon(look): the home-screen icon of an app that has several.
   function scheme() { return mq('(prefers-color-scheme: dark)') ? 'd' : 'l'; }
   function paint(bg, bar, on) {
     if (HEX.test(bar || bg || '')) document.documentElement.style.background = document.body.style.background = HEX.test(bar || '') ? bar : bg;
     if (on && HEX.test(bg || '')) document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
   }
-
-  function dress(look) {
+  function dress(o) {
+    var n = 0;
+    Object.keys(o && typeof o === 'object' ? o : {}).forEach(function (k) { if (/^[a-z0-9]{1,8}$/.test(k) && HEX.test(o[k])) { document.documentElement.style.setProperty('--o-' + k, o[k]); n++; } });
+    return n > 0;
+  }
+  function kept() { try { return JSON.parse(get('open-' + scheme())); } catch (e) { return null; } }
+  function icon(look) {
     var m = document.querySelector('link[rel="manifest"]');
     if (!/^[a-z]{3,12}$/.test(look || '')) return;
     put('look', look);
@@ -88,7 +94,7 @@
   var wake = null, wantWake = false, inside = null;
   function info() { return {bloc: 'bridge', v: 2, home: home(), install: !!prompt}; }
   function tell() { if (inside) try { inside.src.postMessage(info(), inside.origin); } catch (x) {} }
-  function reply(src, origin, id, ok, err, x) { try { src.postMessage({bloc: 'done', id: id, ok: !!ok, err: err || '', info: x || null}, origin); } catch (e) {} }
+  function reply(src, origin, id, ok, err) { try { src.postMessage({bloc: 'done', id: id, ok: !!ok, err: err || ''}, origin); } catch (e) {} }
   function lock(cb) {
     if (!navigator.wakeLock) { cb(false, 'none'); return; }
     navigator.wakeLock.request('screen').then(function (l) { wake = l; cb(true); }, function (e) { cb(false, String(e && e.name || e)); });
@@ -100,11 +106,6 @@
     return new File([u], o.name || 'bloc.png', {type: 'image/png'});
   }
   var ACT = {
-    vibrate: function (d, back) {
-      var ok = false, ua = navigator.userActivation; // the phone check's line: what vibrate returned, whether this page had a tap
-      try { ok = !!(navigator.vibrate && navigator.vibrate(d)); } catch (x) {}
-      back(ok, ok ? '' : 'refused', {ret: ok, tapped: ua ? ua.hasBeenActive : null, now: ua ? ua.isActive : null});
-    },
     wake: function (d, back) {
       wantWake = !!d;
       if (!wantWake) { try { if (wake) wake.release(); } catch (x) {} wake = null; back(true); return; }
@@ -121,7 +122,7 @@
   };
 
   // ---- Start
-  paint(get('bg-' + scheme()), get('bar-' + scheme()));
+  paint(get('bg-' + scheme()), get('bar-' + scheme()), dress(kept()));
   if (BLOC.sw && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(function () {});
   if (navigator.onLine === false) { offline(); return; }
   if ((q.has('invite') || q.has('friend')) && !get('ok')) { direct(true); return; }
@@ -131,18 +132,19 @@
     if (!APP.test(e.origin) || !e.data) return;
     try { if (e.source.top !== window) return; } catch (x) { return; }
     if (e.data.bloc === 'do') {
-      var a = Object.prototype.hasOwnProperty.call(ACT, e.data.what) && ACT[e.data.what], back = function (ok, err, x) { reply(e.source, e.origin, e.data.id, ok, err, x); };
+      var a = Object.prototype.hasOwnProperty.call(ACT, e.data.what) && ACT[e.data.what], back = function (ok, err) { reply(e.source, e.origin, e.data.id, ok, err); };
       if (a) a(e.data.data, back); else back(false, 'unknown');
       return;
     }
     if (e.data.bloc !== 'here') return;
     inside = {src: e.source, origin: e.origin}; tell();
     paint(e.data.bg, e.data.bar, true);
-    dress(e.data.look);
+    icon(e.data.look);
     if (HEX.test(e.data.bg || '')) put('bg-' + scheme(), e.data.bg);
     if (HEX.test(e.data.bar || '')) put('bar-' + scheme(), e.data.bar);
+    if (e.data.open && typeof e.data.open === 'object') put('open-' + scheme(), JSON.stringify(e.data.open));
     if (shown) return;
-    shown = true; clearInterval(timer); put('ok', '1');
+    shown = true; clearInterval(timer); put('ok', '1'); put('refused', '0');
     f.className = 'on'; $('open').hidden = true;
   });
   f.addEventListener('load', function () { loadedAt = Date.now(); });
@@ -150,7 +152,7 @@
     try { w.postMessage({bloc: 'ping'}, '*'); } catch (e) {}
     try { for (var i = 0; i < w.length; i++) ping(w[i]); } catch (e) {}
   }
-  // The app didn't show. blocked: Google's page refused the frame (remembered for a day); else it took too long.
+  // The app didn't show. blocked: Google's page refused the frame (twice in a row: remembered for a day); else it took too long.
   function stop(blocked) {
     clearInterval(timer);
     google(function (ok) {
@@ -158,7 +160,9 @@
       f.removeAttribute('src');
       if (!ok) { offline(); return; }
       if (!blocked) { screen(T.slow, [[T.again, reload], [T.open, go]]); return; }
-      put('direct', String(Date.now()));
+      var again = get('refused') === '1'; // one refusal can be a weak signal: only the second in a row is kept for a day
+      put('refused', '1');
+      if (again) put('direct', String(Date.now()));
       direct();
     });
   }
